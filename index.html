@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#171936">
+<title>RikyBona Adventure · v0.2</title>
+<style>
+* { box-sizing: border-box }
+:root { color-scheme: dark; font-family: ui-monospace, Menlo, Consolas, monospace; background: #15172d; color: #fff1d0 }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: radial-gradient(ellipse at top,#302857,#15172d 70%) }
+main { width: min(100%, 960px) }
+header, .controls, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px }
+header { margin-bottom: 8px }
+.brand { color: #ffd36b; font-weight: 900; letter-spacing: .12em }
+.tools { display: flex; gap: 8px; align-items: center }
+.version, footer { color: #c1b8db; font-size: .78rem }
+.stage { position: relative; border: 3px solid #a98ad0; box-shadow: 0 5px #090a16; background: #292048 }
+canvas { display: block; width: 100%; height: auto; image-rendering: pixelated }
+.overlay { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; padding: 6px; background: #16152bd4; text-align: center }
+[hidden] { display: none !important }
+.panel { width: min(100%, 470px); padding: clamp(6px, 2vw, 22px); background: #252046; border: 2px solid #c3ace5; box-shadow: 4px 4px #100f23 }
+h1, h2, p { margin: 0 }
+h1, h2 { color: #ffe086; text-shadow: 2px 2px #823d54; font-size: clamp(1rem, 4vw, 2.25rem); line-height: 1.08 }
+.panel p { margin: .5em 0; font-size: clamp(.72rem, 1.8vw, 1rem) }
+button { font: inherit; color: inherit; border: 2px solid #a692cb; background: #35305b; min-height: 36px; padding: 4px 9px; box-shadow: 0 3px #0b0b1b; cursor: pointer }
+button:focus-visible { outline: 3px solid #fff1ad; outline-offset: 2px }
+button:active, button.held { transform: translateY(2px); background: #585280; box-shadow: 0 1px #0b0b1b }
+.primary { background: #ffd36b; border-color: #fff0ad; color: #242038; font-weight: bold }
+#answers { display: flex; justify-content: center; gap: 8px }
+#answers button { min-width: 46px }
+#feedback:empty { display: none }
+.controls { margin-top: 12px }
+.group { display: flex; gap: 6px }
+[data-control] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 45px; min-height: 45px; font-size: 1.25rem }
+footer { margin-top: 10px; flex-wrap: wrap }
+@media (max-height: 530px) and (orientation: landscape) {
+  main { width: min(100%, calc((100vh - 122px) * 1.7778)); width: min(100%, calc((100svh - 100px - max(10px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))) * 1.7778)) }
+  footer { display: none }
+  .controls { margin-top: 7px }
+  header { margin-bottom: 4px }
+}
+@media (max-width: 420px) {
+  .panel { padding: 6px }
+  .brand { font-size: .8rem }
+  #reset { font-size: .72rem; padding-inline: 4px }
+}
+</style>
+</head>
+<body>
+<main>
+<header><span class="brand">RIKYBONA ADVENTURE</span><div class="tools"><span class="version">v0.2</span><button id="sound" aria-pressed="true">Audio sì</button></div></header>
+<div class="stage">
+<canvas id="game" tabindex="-1" width="480" height="270" aria-label="Scenario di RikyBona Adventure"></canvas>
+<section id="screen" class="overlay">
+<div class="panel">
+<h1 id="title">Riso &amp; Cervello</h1>
+<p id="subtitle">Due livelli tra burroni, mostri e porte matematiche.</p>
+<button id="start" class="primary">Gioca</button>
+</div>
+</section>
+<section id="quiz" class="overlay" role="dialog" aria-modal="true" aria-labelledby="question" hidden>
+<div class="panel">
+<h2>Porta matematica</h2>
+<p id="question"></p>
+<div id="answers"></div>
+<p id="feedback" role="status"></p>
+</div>
+</section>
+</div>
+<div class="controls" aria-label="Comandi di gioco">
+<div class="group"><button data-control="left" aria-label="Sinistra">◀</button><button data-control="right" aria-label="Destra">▶</button></div>
+<button id="reset">Ricomincia</button>
+<div class="group"><button data-control="down" aria-label="Abbassati">▼</button><button data-control="jump" aria-label="Salta">▲</button></div>
+</div>
+<footer>Frecce o touch · Spazio per saltare</footer>
+</main>
+<script>
+'use strict';
+const W = 480, H = 270, FLOOR = 226, HALF = 8;
+const levels = [
+  {
+    name: 'Valle del Riso', width: 1576, exit: 1528,
+    sky: ['#6a74b5', '#919bd4', '#f7baae'], mountains: ['#8576ad', '#605888', '#42466e'],
+    turf: ['#ebc977', '#8fbc79', '#4d806d'], soil: ['#5c3b54', '#78495a', '#ad6b63'],
+    gaps: [[408, 473], [1046, 1117]],
+    ledges: [[119, 181, 96], [721, 173, 98], [1057, 167, 43], [1258, 181, 90]],
+    tunnels: [[598, 178, 88, 25]], blocks: [274],
+    items: [['rice', 164, 165], ['book', 773, 156]],
+    enemies: [[327, 386], [507, 565], [922, 993], [1173, 1241]],
+    gates: [
+      [857, '3 ciotole con 4 porzioni ciascuna. Quante porzioni in tutto?', [7, 12, 9], 12],
+      [1404, 'Hai 18 monete e ne spendi 7. Quante te ne restano?', [11, 12, 25], 11]
+    ],
+    coins: [[64, 204], [92, 204], [136, 160], [191, 160], [311, 182], [351, 179], [424, 179], [451, 169], [485, 184], [626, 215], [663, 215], [745, 152], [800, 152], [950, 179], [1076, 145], [1203, 180], [1306, 160], [1463, 204]]
+  },
+  {
+    name: 'Rovine Lunari', width: 1750, exit: 1700,
+    sky: ['#201a40', '#393064', '#775585'], mountains: ['#594472', '#3f3567', '#29284f'],
+    turf: ['#ccaff5', '#8775c0', '#5b4f91'], soil: ['#352d59', '#51416e', '#765b91'],
+    gaps: [[351, 430], [968, 1048], [1371, 1448]],
+    ledges: [[109, 174, 89], [362, 188, 48], [674, 170, 104], [980, 167, 47], [1382, 179, 50], [1514, 176, 87]],
+    tunnels: [[558, 169, 88, 34], [1250, 177, 93, 26]], blocks: [257, 1188],
+    items: [['rice', 157, 157], ['book', 725, 153]],
+    enemies: [[297, 336], [455, 524], [891, 950], [1107, 1164]],
+    gates: [
+      [817, '24 monete in 6 sacchetti uguali. Quante in ogni sacchetto?', [6, 3, 4], 4],
+      [1587, 'Calcola (5 + 3) × 2.', [13, 16, 11], 16]
+    ],
+    coins: [[68, 202], [131, 153], [180, 153], [313, 178], [384, 153], [476, 180], [581, 215], [619, 215], [695, 149], [754, 149], [918, 178], [1002, 143], [1121, 176], [1219, 198], [1280, 215], [1407, 155], [1541, 153], [1652, 198]]
+  }
+];
+const canvas = document.querySelector('#game');
+const ctx = canvas.getContext('2d');
+const byId = id => document.getElementById(id);
+const phaseScreen = byId('screen'), quizScreen = byId('quiz');
+const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
+let level, player, index, score, coins, enemies, gates, blocks, items, grounds;
+let phase, activeGate, camera, frame, checkpoint, message, messageTime;
+const pressed = new Map();
+const controlButtons = [...document.querySelectorAll('[data-control]')];
+const held = control => [...pressed.values()].includes(control);
+let jumpBuffer = 0;
+
+function clearInput() {
+  pressed.clear();
+  jumpBuffer = 0;
+  controlButtons.forEach(button => button.classList.remove('held'));
+}
+function press(id, control) {
+  if (phase !== 'playing' || pressed.has(id)) return;
+  if (control === 'jump' && !held('jump')) jumpBuffer = 7;
+  pressed.set(id, control);
+  controlButtons.find(button => button.dataset.control === control).classList.add('held');
+}
+function release(id) {
+  const control = pressed.get(id);
+  pressed.delete(id);
+  if (control && !held(control)) {
+    controlButtons.find(button => button.dataset.control === control).classList.remove('held');
+  }
+}
+function loadLevel(number) {
+  index = number;
+  level = levels[index];
+  checkpoint = 36;
+  player = { x: checkpoint, y: FLOOR, vy: 0, vx: 0, face: 1, height: 32, grounded: true, coyote: 5, strong: false, smart: false, effect: null, effectTime: 0, immunity: 0, stride: 0 };
+  coins = level.coins.map(([x, y]) => ({ x, y, taken: false }));
+  enemies = level.enemies.map(([left, right], i) => ({ left, right, x: (left + right) / 2, dir: i % 2 ? -1 : 1, speed: 0.65 + index * 0.18 + i * 0.08, alive: true }));
+  gates = level.gates.map(([x, question, choices, answer]) => ({ x, question, choices, answer, open: false }));
+  blocks = level.blocks.map(x => ({ x, broken: false }));
+  items = level.items.map(([type, x, y]) => ({ type, x, y, taken: false }));
+  grounds = [];
+  let start = 0;
+  for (const [left, right] of level.gaps) {
+    grounds.push([start, FLOOR, left - start]);
+    start = right;
+  }
+  grounds.push([start, FLOOR, level.width - start]);
+  camera = frame = 0;
+  quizScreen.hidden = true;
+  clearInput();
+  say('Prendi il riso e cerca il libro.', 150);
+}
+function play(restart) {
+  if (restart) score = 0;
+  loadLevel(restart ? 0 : index + 1);
+  phaseScreen.hidden = true;
+  phase = 'playing';
+  canvas.focus();
+}
+function say(text, duration = 100) {
+  message = text;
+  messageTime = duration;
+}
+function respawn(text) {
+  Object.assign(player, { x: checkpoint, y: FLOOR, vy: 0, vx: 0, grounded: true, height: player.strong ? 38 : 32, immunity: 45 });
+  jumpBuffer = 0;
+  say(text);
+  sound('hurt');
+}
+function ask(gate) {
+  phase = 'quiz';
+  activeGate = gate;
+  clearInput();
+  byId('question').textContent = gate.question;
+  byId('feedback').textContent = '';
+  const choices = gate.choices.map(value => {
+    const button = document.createElement('button');
+    button.textContent = value;
+    button.addEventListener('click', () => {
+      if (phase !== 'quiz' || activeGate !== gate) return;
+      if (value !== gate.answer) {
+        byId('feedback').textContent = 'Riprova!';
+        sound('hurt');
+        return;
+      }
+      gate.open = true;
+      checkpoint = gate.x + 38;
+      score += 100;
+      quizScreen.hidden = true;
+      phase = 'playing';
+      canvas.focus();
+      say('Risposta esatta! +100');
+      sound('power');
+    });
+    return button;
+  });
+  byId('answers').replaceChildren(...choices);
+  quizScreen.hidden = false;
+  choices[0].focus();
+}
+function finishLevel() {
+  clearInput();
+  phase = index === levels.length - 1 ? 'won' : 'between';
+  byId('title').textContent = phase === 'won' ? 'Avventura completata!' : 'Valle completata!';
+  byId('subtitle').textContent = (phase === 'won' ? 'Hai superato entrambi i livelli. ' : 'Prossima tappa: Rovine Lunari. ') + 'Punteggio: ' + score;
+  byId('start').textContent = phase === 'won' ? 'Gioca ancora' : 'Livello 2';
+  phaseScreen.hidden = false;
+  byId('start').focus();
+  sound('win');
+}
+function sideOverlap(x, left, width) {
+  return x + HALF > left && x - HALF < left + width;
+}
+function step() {
+  if (phase !== 'playing') return;
+  frame++;
+  if (messageTime) messageTime--;
+  if (player.immunity) player.immunity--;
+  if (player.effectTime) player.effectTime--;
+
+  const { x: oldX, y: oldY } = player;
+  const fullHeight = player.strong ? 38 : 32;
+  const underRoof = level.tunnels.some(([x, y, w, h]) =>
+    sideOverlap(oldX, x, w) && oldY > y + h && oldY - fullHeight < y + h);
+  const crouch = underRoof || (held('down') && player.grounded);
+  player.height = crouch ? 18 : fullHeight;
+  const direction = Number(held('right')) - Number(held('left'));
+  player.vx = direction * (crouch ? 1.55 : 2.8);
+  if (direction) player.face = direction;
+  if (player.grounded) player.coyote = 5;
+  else if (player.coyote) player.coyote--;
+  if (jumpBuffer && player.coyote && !crouch) {
+    player.vy = -8.5;
+    player.grounded = false;
+    player.coyote = jumpBuffer = 0;
+    sound('jump');
+  }
+  if (jumpBuffer) jumpBuffer--;
+
+  let nextX = clamp(oldX + player.vx, HALF, level.width - HALF);
+  function stopAt(left, width) {
+    nextX = player.vx > 0 ? left - HALF : left + width + HALF;
+  }
+  for (const [x, y, w, h] of level.tunnels) {
+    if (player.vx && sideOverlap(nextX, x, w) && oldY > y && oldY - player.height < y + h) {
+      stopAt(x, w);
+      if (!crouch && player.grounded) say('Abbassati per attraversare il tunnel.');
+    }
+  }
+  for (const block of blocks) {
+    if (!block.broken && player.vx && sideOverlap(nextX, block.x, 24)) {
+      if (player.strong) {
+        block.broken = true;
+        say('Forza del riso! Blocco distrutto.');
+        sound('break');
+      } else {
+        stopAt(block.x, 24);
+        say('Prendi il riso per rompere il blocco.');
+      }
+    }
+  }
+  for (const gate of gates) {
+    if (!gate.open && player.vx && sideOverlap(nextX, gate.x, 22)) {
+      stopAt(gate.x, 22);
+      if (player.smart) ask(gate);
+      else say('Cerca il libro per aprire la porta.');
+    }
+  }
+  player.x = nextX;
+  if (phase !== 'playing') return;
+
+  player.vy = Math.min(11, player.vy + 0.49);
+  player.y = oldY + player.vy;
+  player.grounded = false;
+  if (player.vy >= 0) {
+    let landing = Infinity;
+    for (const [x, y, w] of [...grounds, ...level.ledges, ...level.tunnels]) {
+      if (sideOverlap(player.x, x, w) && oldY <= y && player.y >= y) landing = Math.min(landing, y);
+    }
+    if (landing !== Infinity) {
+      player.y = landing;
+      player.vy = 0;
+      player.grounded = true;
+    }
+  } else {
+    for (const [x, y, w, h] of level.tunnels) {
+      const bottom = y + h;
+      if (sideOverlap(player.x, x, w) && oldY - player.height >= bottom && player.y - player.height < bottom) {
+        player.y = bottom + player.height;
+        player.vy = 0;
+      }
+    }
+  }
+  if (player.grounded && player.x !== oldX) player.stride += Math.abs(player.x - oldX);
+  if (player.y > H + 45) {
+    respawn('Riprova! Attenzione ai burroni.');
+    return;
+  }
+
+  const touches = (x, y, radius) =>
+    sideOverlap(player.x, x - radius, radius * 2) && player.y > y - radius && player.y - player.height < y + radius;
+  for (const item of items) {
+    if (item.taken || !touches(item.x, item.y, 10)) continue;
+    item.taken = true;
+    player.effect = item.type;
+    player.effectTime = 72;
+    if (item.type === 'rice') {
+      player.strong = true;
+      say('Riccardo ha mangiato il riso. Forza aumentata!');
+    } else {
+      player.smart = true;
+      say('Riccardo ha letto il libro. Ora può risolvere gli enigmi!');
+    }
+    sound('power');
+  }
+  for (const coin of coins) {
+    if (coin.taken || !touches(coin.x, coin.y, 6)) continue;
+    coin.taken = true;
+    score += 10;
+    sound('coin');
+  }
+  for (const enemy of enemies) {
+    if (!enemy.alive) continue;
+    enemy.x += enemy.dir * enemy.speed;
+    if (enemy.x <= enemy.left || enemy.x >= enemy.right) {
+      enemy.x = clamp(enemy.x, enemy.left, enemy.right);
+      enemy.dir *= -1;
+    }
+    const top = FLOOR - 16;
+    if (!sideOverlap(player.x, enemy.x - 9, 18) || player.y <= top || player.y - player.height >= FLOOR) continue;
+    if (oldY <= top && player.vy > 0) {
+      enemy.alive = false;
+      player.y = top;
+      player.vy = -5.7;
+      player.grounded = false;
+      score += 50;
+      sound('stomp');
+    } else if (!player.immunity) {
+      respawn('Attenzione ai mostri! Salta per superarli.');
+      return;
+    }
+  }
+  camera = clamp(player.x - 155, 0, level.width - W);
+  if (player.x >= level.exit && player.grounded && gates.every(gate => gate.open)) finishLevel();
+}
+
+function rect(x, y, w, h, color) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
+}
+function label(content, x, y, color = '#fff1cc', size = 10) {
+  ctx.font = 'bold ' + size + 'px monospace';
+  ctx.fillStyle = '#25203b';
+  ctx.fillText(content, x + 1, y + 1);
+  ctx.fillStyle = color;
+  ctx.fillText(content, x, y);
+}
+function background() {
+  const [high, mid, low] = level.sky;
+  rect(0, 0, W, H, high);
+  rect(0, 72, W, 93, mid);
+  rect(0, 161, W, 109, low);
+  const moon = index === 1;
+  const sunX = 371 - Math.floor(camera / 18);
+  rect(sunX - 15, 47, 30, 37, moon ? '#f4dfec' : '#ffe2a0');
+  rect(sunX - 19, 53, 38, 25, moon ? '#f4dfec' : '#ffe2a0');
+  if (moon) {
+    rect(sunX + 5, 47, 12, 19, high);
+    rect(sunX + 10, 53, 10, 17, high);
+  } else {
+    rect(sunX - 15, 74, 30, 2, '#ffc38e');
+    rect(sunX - 11, 80, 22, 2, '#ffc38e');
+  }
+  for (let i = 0; i < 11; i++) {
+    const x = ((i * 127 + 30 - Math.floor(camera / 8)) % 610 + 610) % 610 - 60;
+    const y = 48 + (i * 37 % 83);
+    if (moon) {
+      rect(x, y, 5, 1, '#c9b5dd');
+      rect(x + 2, y - 2, 1, 5, '#c9b5dd');
+    } else {
+      rect(x + 10, y - 5, 28, 5, '#cfb6d4');
+      rect(x, y, 51, 5, '#cfb6d4');
+      rect(x + 6, y + 5, 39, 3, '#b2a2ca');
+    }
+  }
+  level.mountains.forEach((color, layer) => {
+    const period = 140 - layer * 14;
+    const offset = Math.floor(camera * (0.16 + layer * 0.13)) % period;
+    for (let x = -period - offset; x < W; x += period) {
+      const top = 108 + layer * 23 + (Math.abs(x + offset) % 3) * 6;
+      for (let row = 0; row < 8; row++) rect(x + 50 - row * 8, top + row * 5, 24 + row * 16, 5, color);
+      rect(x - 14, top + 40, period + 26, H - top - 40, color);
+    }
+  });
+  for (let i = -1; i < 13; i++) {
+    const x = i * 49 - Math.floor(camera * 0.63) % 49;
+    const y = 194 + (i * i % 4) * 5;
+    const color = level.mountains[2];
+    if (moon) {
+      rect(x, y - 21, 12, 58, color);
+      rect(x - 3, y - 24, 18, 4, color);
+    } else {
+      rect(x + 4, y, 7, 32, color);
+      rect(x - 5, y + 9, 25, 8, color);
+      rect(x - 1, y + 4, 17, 7, color);
+    }
+  }
+}
+function terrain(x, y, w, h) {
+  const [light, grass, shade] = level.turf;
+  const [dark, rock, accent] = level.soil;
+  rect(x, y, w, h, dark);
+  rect(x, y, w, 8, shade);
+  rect(x, y, w, 5, grass);
+  rect(x, y, w, 2, light);
+  for (let i = 4; i < w - 7; i += 16) {
+    rect(x + i, y + 5, 5, (i % 3) + 2, grass);
+    rect(x + i + 1, y + 11, 9, 4, rock);
+    rect(x + i + 1, y + 11, 4, 1, accent);
+    if (h > 30) {
+      rect(x + i, y + 23 + i % 5, 7, 4, rock);
+      rect(x + i + 4, y + 35, 3, 2, accent);
+    }
+  }
+}
+function masonry(x, y, w, h, door = false) {
+  rect(x, y, w, h, '#342742');
+  for (let row = 2; row < h - 3; row += 8) {
+    for (let col = 2; col < w - 3; col += 12) {
+      const offset = row % 16 === 2 ? 0 : 4;
+      const start = col + offset;
+      const span = Math.min(10, w - start - 2);
+      if (span <= 0) continue;
+      rect(x + start, y + row, span, 6, door ? '#845996' : '#926a76');
+      rect(x + start, y + row, span, 1, door ? '#bb83ba' : '#c28d89');
+    }
+  }
+  rect(x, y, w, 2, '#e1ab9d');
+}
+function drawItem(item) {
+  const x = item.x;
+  const y = item.y + Math.round(Math.sin(frame / 13 + x) * 2);
+  if (item.type === 'rice') {
+    rect(x - 7, y - 7, 14, 8, '#fff0c7');
+    rect(x - 4, y - 9, 8, 4, '#fff9e2');
+    rect(x - 9, y - 2, 18, 3, '#ffc185');
+    rect(x - 7, y + 1, 14, 5, '#e46e60');
+    rect(x - 4, y + 6, 8, 2, '#803e55');
+  } else {
+    rect(x - 9, y - 6, 18, 14, '#3a2a54');
+    rect(x - 8, y - 7, 16, 12, '#f6b85d');
+    rect(x - 7, y - 6, 6, 10, '#fff0ac');
+    rect(x + 1, y - 6, 6, 10, '#fff0ac');
+    rect(x + 2, y - 3, 4, 1, '#bd7866');
+  }
+}
+function drawPlayer() {
+  if (player.immunity && Math.floor(player.immunity / 4) % 2) return;
+  ctx.save();
+  ctx.translate(Math.round(player.x), Math.round(player.y));
+  ctx.scale(player.face, 1);
+  const duck = player.height === 18;
+  const rise = player.effect === 'rice' && player.effectTime > 26 ? Math.floor((72 - player.effectTime) / 8) : 7;
+  const wide = player.strong ? 6 + rise : 6;
+  const head = -player.height + 2;
+  const stride = [0, 2, 3, 1, 0, -2, -3, -1][player.vx ? Math.floor(player.stride / 4) % 8 : 0];
+  const backFoot = player.grounded ? -stride : -4;
+  const frontFoot = player.grounded ? stride : 5;
+  const legTop = duck ? -5 : -10;
+  rect(-7 + backFoot, legTop, 5, -legTop - 2, '#2b2b50');
+  rect(1 + frontFoot, legTop - (player.grounded ? 0 : 4), 5, -legTop - 1, '#46436b');
+  rect(-7 + backFoot, -3, 7, 3, '#b9c7df');
+  rect(1 + frontFoot, player.grounded ? -3 : -6, 7, 3, '#fce8c5');
+  rect(-wide, head + 11, wide * 2, legTop - head - 10, '#c44761');
+  rect(-wide + 2, head + 11, wide * 2 - 4, 3, '#ff8567');
+  const armY = !player.grounded || (player.effect === 'rice' && player.effectTime > 30) ? head + 7 : head + 13;
+  if (!duck) {
+    rect(-wide - 3, armY, player.strong ? 7 : 4, 7, '#be705d');
+    rect(wide - 2, armY, player.strong ? 7 : 4, 7, '#f4ac79');
+  }
+  const lean = duck ? 4 : 0;
+  rect(lean - 6, head, 13, 11, '#543651');
+  rect(lean - 4, head + 3, 12, 8, '#fac08a');
+  rect(lean - 6, head, 13, 4, '#efb15d');
+  rect(lean - 4, head - 2, 9, 3, '#ffe08a');
+  rect(lean + 4, head + 5, 2, 2, '#312841');
+  if (player.smart) {
+    rect(lean + 1, head + 4, 8, 1, '#302845');
+    rect(lean + 1, head + 5, 1, 4, '#302845');
+    rect(lean + 8, head + 5, 1, 4, '#302845');
+    rect(lean + 1, head + 8, 8, 1, '#302845');
+  }
+  if (player.effectTime) {
+    const age = 72 - player.effectTime;
+    const reading = player.effect === 'book';
+    if (reading && age < 40) drawItem({ type: 'book', x: 11, y: -15 });
+    for (let i = 0; i < 8; i++) {
+      const angle = i * Math.PI / 4 + age / 20;
+      const x = Math.cos(angle) * (13 + age / 4);
+      const y = -18 + Math.sin(angle) * (14 + age / 6);
+      const color = reading ? '#bff9f3' : '#ffdf74';
+      rect(x - 2, y, 5, 1, color);
+      rect(x, y - 2, 1, 5, color);
+    }
+  }
+  ctx.restore();
+}
+function draw() {
+  background();
+  ctx.save();
+  ctx.translate(-Math.floor(camera), 0);
+  for (const [x, y, w] of grounds) terrain(x, y, w, H - y);
+  for (const [x, y, w] of level.ledges) terrain(x, y, w, 16);
+  for (const [x, y, w, h] of level.tunnels) {
+    masonry(x, y, w, h);
+    label('↓', x + w / 2 - 3, y + 15, '#fff2b8', 13);
+  }
+  for (const block of blocks) {
+    if (!block.broken) {
+      masonry(block.x, FLOOR - 60, 24, 60);
+      label('RISO', block.x - 1, FLOOR - 66, '#ffc779');
+    }
+  }
+  for (const gate of gates) {
+    if (!gate.open) {
+      masonry(gate.x, FLOOR - 93, 22, 93, true);
+      label('?', gate.x + 6, FLOOR - 50, '#ffe3ab', 16);
+    }
+  }
+  for (const coin of coins) {
+    if (coin.taken) continue;
+    const width = [8, 6, 2, 6][Math.floor(frame / 7 + coin.x) % 4];
+    rect(coin.x - width / 2, coin.y - 5, width, 10, '#d27849');
+    rect(coin.x - width / 2, coin.y - 4, width, 7, '#ffca63');
+    rect(coin.x - 1, coin.y - 4, 2, 3, '#fff3b1');
+  }
+  for (const item of items) if (!item.taken) drawItem(item);
+  for (const enemy of enemies) {
+    if (!enemy.alive) continue;
+    const x = Math.floor(enemy.x), y = FLOOR;
+    const gait = Math.floor(frame / 7) % 2;
+    const color = index ? '#e380b5' : '#85c892';
+    rect(x - 9, y - 11, 18, 9, '#322b49');
+    rect(x - 6, y - 16, 12, 12, color);
+    rect(x - 8, y - 11, 16, 7, color);
+    rect(x - 6 - gait, y - 4, 5, 4, '#322b49');
+    rect(x + 2 + gait, y - 4, 5, 4, '#322b49');
+    const gaze = enemy.dir * 2;
+    rect(x - 4 + gaze, y - 12, 7, 4, '#fff3bc');
+    rect(x - 2 + gaze, y - 11, 2, 3, '#322b49');
+  }
+  const x = level.exit;
+  rect(x, FLOOR - 77, 3, 77, '#fff1c1');
+  rect(x + 3, FLOOR - 75, 36, 20, '#e66a70');
+  rect(x + 3, FLOOR - 75, 36, 3, '#ffb28e');
+  label('META', x + 7, FLOOR - 62, '#fff3b1');
+  drawPlayer();
+  ctx.restore();
+  rect(0, 0, W, 30, '#24213d');
+  rect(0, 29, W, 1, '#b286ac');
+  label((index + 1) + ' / 2  ' + level.name, 10, 18, '#fff0cc', 11);
+  label('PUNTI ' + String(score).padStart(4, '0'), 175, 18, '#ffd36b', 11);
+  label('RISO ' + (player.strong ? 'SÌ' : '—'), 302, 18, player.strong ? '#ffca83' : '#c0b5d2');
+  label('LIBRO ' + (player.smart ? 'SÌ' : '—'), 387, 18, player.smart ? '#bff9f3' : '#c0b5d2');
+  if (messageTime && phase === 'playing') {
+    rect(5, H - 22, W - 10, 17, '#24213d');
+    label(message, 11, H - 10);
+  }
+}
+
+const tunes = [
+  [72, 76, 79, 76, 74, 77, 81, null, 76, 79, 84, 79, 77, 74, 72, null],
+  [69, 72, 76, 79, 77, 74, 72, null, 67, 70, 74, 77, 76, 72, 69, null]
+];
+const effects = {
+  jump: [59, 67], coin: [81, 88], power: [64, 67, 72, 79],
+  break: [52, 42], hurt: [54, 49, 42], stomp: [48, 59], win: [72, 76, 79, 84]
+};
+let audio, muted = false, noteIndex = 0;
+function unlockAudio() {
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (muted || !Audio) return;
+  if (!audio) {
+    try { audio = new Audio(); }
+    catch { return; }
+  }
+  if (audio.state !== 'running') audio.resume().catch(() => {});
+}
+function tone(note, delay, length, volume, wave) {
+  if (muted || !audio || audio.state !== 'running') return;
+  const oscillator = audio.createOscillator();
+  const gain = audio.createGain();
+  const start = audio.currentTime + delay;
+  oscillator.type = wave;
+  oscillator.frequency.value = 440 * Math.pow(2, (note - 69) / 12);
+  gain.gain.setValueAtTime(0.0001, start);
+  gain.gain.exponentialRampToValueAtTime(volume, start + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+  oscillator.connect(gain);
+  gain.connect(audio.destination);
+  oscillator.start(start);
+  oscillator.stop(start + length);
+  oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
+}
+function sound(name) {
+  effects[name].forEach((note, i) => tone(note, i * 0.066, 0.092, 0.066, 'square'));
+}
+function music() {
+  if (phase !== 'playing' || document.hidden || frame % 12) return;
+  const tune = tunes[index];
+  const beat = noteIndex++ % tune.length;
+  const note = tune[beat];
+  if (note !== null) tone(note, 0, beat % 2 ? 0.11 : 0.17, 0.026, 'square');
+  if (beat % 4 === 0) tone((index ? [45, 41, 43, 45] : [48, 50, 52, 55])[beat / 4], 0, 0.32, 0.055, 'triangle');
+}
+
+const keyMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', Space: 'jump' };
+addEventListener('keydown', event => {
+  const control = keyMap[event.code];
+  if (!control || phase !== 'playing' || (event.target instanceof HTMLButtonElement && event.code === 'Space')) return;
+  event.preventDefault();
+  if (!event.repeat) press(event.code, control);
+});
+addEventListener('keyup', event => release(event.code));
+for (const button of controlButtons) {
+  const control = button.dataset.control;
+  button.addEventListener('contextmenu', event => event.preventDefault());
+  if (window.PointerEvent) {
+    button.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      unlockAudio();
+      button.setPointerCapture(event.pointerId);
+      press(event.pointerId, control);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+      button.addEventListener(type, event => release(event.pointerId));
+    }
+  } else {
+    button.addEventListener('touchstart', event => {
+      event.preventDefault();
+      unlockAudio();
+      for (const touch of event.changedTouches) press(touch.identifier, control);
+    }, { passive: false });
+    for (const type of ['touchend', 'touchcancel']) {
+      button.addEventListener(type, event => {
+        for (const touch of event.changedTouches) release(touch.identifier);
+      });
+    }
+  }
+}
+addEventListener('blur', clearInput);
+document.addEventListener('visibilitychange', clearInput);
+byId('start').addEventListener('click', () => {
+  unlockAudio();
+  play(phase !== 'between');
+  noteIndex = 0;
+});
+byId('reset').addEventListener('click', () => {
+  unlockAudio();
+  play(true);
+  noteIndex = 0;
+});
+byId('sound').addEventListener('click', event => {
+  muted = !muted;
+  if (muted && audio) audio.suspend().catch(() => {});
+  else unlockAudio();
+  event.currentTarget.textContent = muted ? 'Audio no' : 'Audio sì';
+  event.currentTarget.setAttribute('aria-pressed', String(!muted));
+  if (phase === 'playing') canvas.focus();
+});
+
+score = 0;
+loadLevel(0);
+phase = 'title';
+let last = null, accumulator = 0;
+const tick = 1000 / 60;
+function loop(now) {
+  if (last !== null) accumulator += Math.min(now - last, 5 * tick);
+  last = now;
+  while (accumulator >= tick) {
+    step();
+    if (phase === 'playing') music();
+    accumulator -= tick;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
