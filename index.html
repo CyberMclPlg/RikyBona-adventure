@@ -4,35 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#171936">
-<title>RikyBona Adventure · v0.2</title>
+<title>RikyBona Adventure · v3.1</title>
 <style>
 * { box-sizing: border-box }
 :root { color-scheme: dark; font-family: ui-monospace, Menlo, Consolas, monospace; background: #15172d; color: #fff1d0 }
-body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: radial-gradient(ellipse at top,#302857,#15172d 70%) }
+body { margin: 0; min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); background: radial-gradient(ellipse at top,#254463,#11182c 72%) }
 main { width: min(100%, 960px) }
 header, .controls, footer { display: flex; align-items: center; justify-content: space-between; gap: 8px }
 header { margin-bottom: 8px }
 .brand { color: #ffd36b; font-weight: 900; letter-spacing: .12em }
 .tools { display: flex; gap: 8px; align-items: center }
 .version, footer { color: #c1b8db; font-size: .78rem }
-.stage { position: relative; border: 3px solid #a98ad0; box-shadow: 0 5px #090a16; background: #292048 }
-canvas { display: block; width: 100%; height: auto; image-rendering: pixelated }
+.stage { position: relative; border: 2px solid #7186ad; border-radius: 14px; overflow: hidden; box-shadow: 0 10px 30px #02081799; background: #292048 }
+canvas { display: block; width: 100%; height: auto; background: #292048 }
 .overlay { position: absolute; inset: 0; display: grid; place-items: center; overflow: auto; padding: 6px; background: #16152bd4; text-align: center }
 [hidden] { display: none !important }
-.panel { width: min(100%, 470px); padding: clamp(6px, 2vw, 22px); background: #252046; border: 2px solid #c3ace5; box-shadow: 4px 4px #100f23 }
+.panel { width: min(100%, 470px); padding: clamp(6px, 2vw, 22px); background: #142741f2; border: 2px solid #94d4d8; border-radius: 14px; box-shadow: 0 8px 22px #020817b0 }
 h1, h2, p { margin: 0 }
 h1, h2 { color: #ffe086; text-shadow: 2px 2px #823d54; font-size: clamp(1rem, 4vw, 2.25rem); line-height: 1.08 }
 .panel p { margin: .5em 0; font-size: clamp(.72rem, 1.8vw, 1rem) }
-button { font: inherit; color: inherit; border: 2px solid #a692cb; background: #35305b; min-height: 36px; padding: 4px 9px; box-shadow: 0 3px #0b0b1b; cursor: pointer }
+button { font: inherit; color: inherit; border: 1px solid #7287af; border-radius: 9px; background: #263c5b; min-height: 36px; padding: 4px 9px; box-shadow: 0 3px #0b0b1b; cursor: pointer }
 button:focus-visible { outline: 3px solid #fff1ad; outline-offset: 2px }
 button:active, button.held { transform: translateY(2px); background: #585280; box-shadow: 0 1px #0b0b1b }
 .primary { background: #ffd36b; border-color: #fff0ad; color: #242038; font-weight: bold }
-#answers { display: flex; justify-content: center; gap: 8px }
+#answers { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px }
+#answers button { font-size: clamp(.72rem, 2vw, 1rem) }
+#quiz .panel { margin: auto }
+#quiz h2 { font-size: clamp(.92rem, 3vw, 1.55rem) }
+#question { color: #fff3cd; font-weight: bold; font-size: clamp(.82rem, 2.4vw, 1.25rem) }
 #answers button { min-width: 46px }
 #feedback:empty { display: none }
 .controls { margin-top: 12px }
 .group { display: flex; gap: 6px }
-[data-control] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 45px; min-height: 45px; font-size: 1.25rem }
+[data-control] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; min-width: 44px; min-height: 45px; font-size: 1.25rem }
+[data-control="punch"] { font-size: .85rem; color: #ffdea0; background: #764632; font-weight: bold }
 footer { margin-top: 10px; flex-wrap: wrap }
 @media (max-height: 530px) and (orientation: landscape) {
   main { width: min(100%, calc((100vh - 122px) * 1.7778)); width: min(100%, calc((100svh - 100px - max(10px, env(safe-area-inset-top)) - max(12px, env(safe-area-inset-bottom))) * 1.7778)) }
@@ -43,27 +48,31 @@ footer { margin-top: 10px; flex-wrap: wrap }
 @media (max-width: 420px) {
   .panel { padding: 6px }
   .brand { font-size: .8rem }
-  #reset { font-size: .72rem; padding-inline: 4px }
+  #reset { font-size: .67rem; padding-inline: 3px }
+  .group { gap: 3px }
+  .controls { gap: 4px }
+  [data-control="punch"] { padding-inline: 4px }
 }
 </style>
 </head>
 <body>
 <main>
-<header><span class="brand">RIKYBONA ADVENTURE</span><div class="tools"><span class="version">v0.2</span><button id="sound" aria-pressed="true">Audio sì</button></div></header>
+<header><span class="brand">RIKYBONA ADVENTURE</span><div class="tools"><span class="version">v3.1</span><button id="sound" aria-pressed="true">Audio sì</button></div></header>
 <div class="stage">
-<canvas id="game" tabindex="-1" width="480" height="270" aria-label="Scenario di RikyBona Adventure"></canvas>
+<canvas id="game" tabindex="-1" width="960" height="540" aria-label="Scenario di RikyBona Adventure"></canvas>
 <section id="screen" class="overlay">
 <div class="panel">
 <h1 id="title">Riso &amp; Cervello</h1>
-<p id="subtitle">Due livelli tra burroni, mostri e porte matematiche.</p>
+<p id="subtitle">Riccardo ha 16 anni. Cerca un libro in ciascuno dei cinque livelli per risolvere le equazioni alle porte.</p>
 <button id="start" class="primary">Gioca</button>
 </div>
 </section>
-<section id="quiz" class="overlay" role="dialog" aria-modal="true" aria-labelledby="question" hidden>
+<section id="quiz" class="overlay" role="dialog" aria-modal="true" aria-labelledby="quiz-title" aria-describedby="question" hidden>
 <div class="panel">
-<h2>Porta matematica</h2>
+<h2 id="quiz-title"></h2>
 <p id="question"></p>
 <div id="answers"></div>
+<button id="look-for-book" type="button" class="primary" hidden>Cerca il libro</button>
 <p id="feedback" role="status"></p>
 </div>
 </section>
@@ -71,9 +80,9 @@ footer { margin-top: 10px; flex-wrap: wrap }
 <div class="controls" aria-label="Comandi di gioco">
 <div class="group"><button data-control="left" aria-label="Sinistra">◀</button><button data-control="right" aria-label="Destra">▶</button></div>
 <button id="reset">Ricomincia</button>
-<div class="group"><button data-control="down" aria-label="Abbassati">▼</button><button data-control="jump" aria-label="Salta">▲</button></div>
+<div class="group"><button data-control="down" aria-label="Abbassati">▼</button><button data-control="jump" aria-label="Salta">▲</button><button data-control="punch" aria-label="Pugno">Pugno</button></div>
 </div>
-<footer>Frecce o touch · Spazio per saltare</footer>
+<footer>Frecce per muoverti · Spazio per saltare · X per dare un pugno</footer>
 </main>
 <script>
 'use strict';
@@ -81,55 +90,103 @@ const W = 480, H = 270, FLOOR = 226, HALF = 8;
 const levels = [
   {
     name: 'Valle del Riso', width: 1576, exit: 1528,
-    sky: ['#6a74b5', '#919bd4', '#f7baae'], mountains: ['#8576ad', '#605888', '#42466e'],
-    turf: ['#ebc977', '#8fbc79', '#4d806d'], soil: ['#5c3b54', '#78495a', '#ad6b63'],
+    sky: ['#338bcc', '#9adfe3', '#fce6ac'], mountains: ['#8ab9b1', '#559d94', '#36796f'],
+    turf: ['#e2f497', '#7bc75e', '#347c57'], soil: ['#513f4a', '#987052', '#c59762'],
     gaps: [[408, 473], [1046, 1117]],
     ledges: [[119, 181, 96], [721, 173, 98], [1057, 167, 43], [1258, 181, 90]],
-    tunnels: [[598, 178, 88, 25]], blocks: [274],
-    items: [['rice', 164, 165], ['book', 773, 156]],
+    tunnels: [[598, 178, 88, 25]], blocks: [[274, 174, 52], [1321, 143, 22]],
+    items: [['book', 773, 156]],
     enemies: [[327, 386], [507, 565], [922, 993], [1173, 1241]],
     gates: [
-      [857, '3 ciotole con 4 porzioni ciascuna. Quante porzioni in tutto?', [7, 12, 9], 12],
-      [1404, 'Hai 18 monete e ne spendi 7. Quante te ne restano?', [11, 12, 25], 11]
+      [857, 'x² − 5x + 6 = 0', ['−3 e −2', '2 e 3', '1 e 6'], 1, 'Calcola il limite di (sin x − x) / x³ per x → 0.'],
+      [1404, 'x² + x − 6 = 0', ['−3 e 2', '−2 e 3', '−1 e 6'], 0, 'Determina il raggio di convergenza della serie ∑ₙ≥₁ n!·xⁿ/nⁿ.']
     ],
     coins: [[64, 204], [92, 204], [136, 160], [191, 160], [311, 182], [351, 179], [424, 179], [451, 169], [485, 184], [626, 215], [663, 215], [745, 152], [800, 152], [950, 179], [1076, 145], [1203, 180], [1306, 160], [1463, 204]]
   },
   {
-    name: 'Rovine Lunari', width: 1750, exit: 1700,
-    sky: ['#201a40', '#393064', '#775585'], mountains: ['#594472', '#3f3567', '#29284f'],
+    name: 'Rovine Lunari', width: 1750, exit: 1700, night: true,
+    sky: ['#142049', '#454d89', '#c490ae'], mountains: ['#7774a4', '#4b5680', '#283b5b'],
     turf: ['#ccaff5', '#8775c0', '#5b4f91'], soil: ['#352d59', '#51416e', '#765b91'],
     gaps: [[351, 430], [968, 1048], [1371, 1448]],
     ledges: [[109, 174, 89], [362, 188, 48], [674, 170, 104], [980, 167, 47], [1382, 179, 50], [1514, 176, 87]],
-    tunnels: [[558, 169, 88, 34], [1250, 177, 93, 26]], blocks: [257, 1188],
-    items: [['rice', 157, 157], ['book', 725, 153]],
+    tunnels: [[558, 169, 88, 34], [1250, 177, 93, 26]], blocks: [[257, 174, 52], [1188, 178, 48], [1553, 137, 22]],
+    items: [['book', 725, 153]],
     enemies: [[297, 336], [455, 524], [891, 950], [1107, 1164]],
     gates: [
-      [817, '24 monete in 6 sacchetti uguali. Quante in ogni sacchetto?', [6, 3, 4], 4],
-      [1587, 'Calcola (5 + 3) × 2.', [13, 16, 11], 16]
+      [817, 'x² − 16 = 0', ['0 e 16', '−8 e 8', '−4 e 4'], 2, 'Calcola ∫₀¹ ln(1 + x) / x dx.'],
+      [1587, 'x² − 6x + 9 = 0', ['3 (doppia)', '−3 (doppia)', '−3 e 3'], 0, 'Studia la convergenza uniforme di fₙ(x) = xⁿ su [0, 1].']
     ],
     coins: [[68, 202], [131, 153], [180, 153], [313, 178], [384, 153], [476, 180], [581, 215], [619, 215], [695, 149], [754, 149], [918, 178], [1002, 143], [1121, 176], [1219, 198], [1280, 215], [1407, 155], [1541, 153], [1652, 198]]
+  },
+  {
+    name: 'Bosco d’Ambra', width: 1700, exit: 1648, decor: 'forest',
+    sky: ['#cb754f', '#f4bb71', '#f6dfa0'], mountains: ['#c88b6d', '#a56d59', '#715449'],
+    turf: ['#fbe397', '#c79655', '#8b5f4d'], soil: ['#563a45', '#98654b', '#c58a59'],
+    gaps: [[526, 600], [1169, 1247]],
+    ledges: [[134, 171, 104], [687, 172, 111], [921, 181, 68], [1184, 186, 49], [1451, 171, 108]],
+    tunnels: [[353, 179, 84, 24], [1301, 164, 99, 38]], blocks: [[214, 173, 53], [926, 142, 23]],
+    items: [['book', 740, 155]],
+    enemies: [[267, 322], [613, 658], [969, 1034], [1075, 1131]],
+    gates: [
+      [823, '2x² − 7x + 3 = 0', ['1 e 3', '1/2 e 3', '−3 e −1/2'], 1, 'Scambia, se lecito, limite e integrale per fₙ(x) = n·x·e^(−n·x²) su [0, ∞).'],
+      [1538, '3x² + 6x − 9 = 0', ['−3 e 1', '−1 e 3', '−3 e −1'], 0, 'Determina lo spettro dell’operatore T(f)(x) = ∫₀ˣ f(t) dt su C([0, 1]).']
+    ],
+    coins: [[66, 203], [98, 203], [164, 151], [255, 187], [295, 174], [378, 215], [410, 215], [544, 172], [574, 170], [640, 178], [717, 154], [769, 154], [993, 176], [1100, 177], [1206, 155], [1360, 215], [1483, 151], [1604, 200]]
+  },
+  {
+    name: 'Cime di Vetro', width: 1800, exit: 1742, decor: 'ice',
+    sky: ['#5182be', '#98cde1', '#e5f5ef'], mountains: ['#849dbd', '#607c9c', '#46647d'],
+    turf: ['#effdff', '#8ccad8', '#5788a1'], soil: ['#324458', '#657a9a', '#acbed5'],
+    gaps: [[277, 357], [959, 1046], [1377, 1459]],
+    ledges: [[291, 182, 47], [505, 186, 82], [639, 165, 94], [977, 179, 46], [1390, 176, 53], [1510, 174, 91]],
+    tunnels: [[784, 173, 75, 29], [1236, 176, 92, 27]], blocks: [[168, 177, 49], [586, 153, 22]],
+    items: [['book', 690, 148]],
+    enemies: [[386, 456], [529, 577], [1081, 1141], [1484, 1543]],
+    gates: [
+      [906, '4x² − 12x + 9 = 0', ['−3/2 (doppia)', '3 (doppia)', '3/2 (doppia)'], 2, 'Calcola ∫₀^∞ sin(x) / x dx come integrale improprio.'],
+      [1634, 'x² − 2x − 1 = 0', ['1 ± √2', '−1 ± √2', '2 ± √2'], 0, 'Studia la convergenza in L²([0, 1]) di fₙ(x) = √n·xⁿ.']
+    ],
+    coins: [[62, 204], [117, 204], [226, 185], [310, 159], [403, 178], [489, 201], [542, 164], [663, 145], [716, 145], [812, 215], [842, 215], [1000, 156], [1119, 179], [1279, 215], [1418, 154], [1531, 154], [1570, 153], [1702, 203]]
+  },
+  {
+    name: 'Torre dell’Equazione', width: 1905, exit: 1848, decor: 'tower', night: true,
+    sky: ['#271d4c', '#664891', '#e49ab0'], mountains: ['#896391', '#594573', '#3a365d'],
+    turf: ['#ffe4c2', '#c58ea5', '#836089'], soil: ['#3d2d52', '#6f517e', '#a26e9c'],
+    gaps: [[334, 418], [1079, 1167], [1531, 1617]],
+    ledges: [[111, 170, 85], [349, 180, 53], [679, 185, 73], [768, 146, 108], [1095, 179, 54], [1548, 178, 52], [1664, 175, 99]],
+    tunnels: [[551, 169, 108, 34], [1368, 167, 99, 36]], blocks: [[209, 175, 51], [1721, 132, 22], [1278, 171, 55]],
+    items: [['book', 816, 129]],
+    enemies: [[254, 307], [455, 518], [987, 1040], [1208, 1252]],
+    gates: [
+      [908, 'x² + 2x + 5 = 0', ['−5 e −1', 'Nessuna', '−1 (doppia)'], 1, 'Sviluppa in serie di Fourier la funzione 2π-periodica uguale a |x| su [−π, π].'],
+      [1760, '6x² + x − 2 = 0', ['−1/2 e 2/3', '−2/3 e 1/2', '−2 e 1/6'], 1, 'Calcola ∫₀^∞ x^(a−1)/(1 + x) dx per 0 < a < 1.']
+    ],
+    coins: [[63, 204], [102, 205], [157, 148], [253, 179], [369, 157], [464, 179], [586, 215], [628, 215], [704, 161], [734, 162], [789, 125], [850, 125], [1011, 177], [1120, 156], [1220, 180], [1419, 215], [1575, 157], [1690, 153], [1734, 153], [1826, 198]]
   }
 ];
 const canvas = document.querySelector('#game');
 const ctx = canvas.getContext('2d');
+ctx.scale(2, 2);
 const byId = id => document.getElementById(id);
 const phaseScreen = byId('screen'), quizScreen = byId('quiz');
 const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
 let level, player, index, score, coins, enemies, gates, blocks, items, grounds;
-let phase, activeGate, camera, frame, checkpoint, message, messageTime;
+let particles;
+let phase, camera, frame, checkpoint, message, messageTime;
 const pressed = new Map();
 const controlButtons = [...document.querySelectorAll('[data-control]')];
 const held = control => [...pressed.values()].includes(control);
-let jumpBuffer = 0;
+let jumpBuffer = 0, punchBuffer = 0;
 
 function clearInput() {
   pressed.clear();
-  jumpBuffer = 0;
+  jumpBuffer = punchBuffer = 0;
   controlButtons.forEach(button => button.classList.remove('held'));
 }
 function press(id, control) {
   if (phase !== 'playing' || pressed.has(id)) return;
   if (control === 'jump' && !held('jump')) jumpBuffer = 7;
+  if (control === 'punch' && !held('punch')) punchBuffer = 7;
   pressed.set(id, control);
   controlButtons.find(button => button.dataset.control === control).classList.add('held');
 }
@@ -144,11 +201,12 @@ function loadLevel(number) {
   index = number;
   level = levels[index];
   checkpoint = 36;
-  player = { x: checkpoint, y: FLOOR, vy: 0, vx: 0, face: 1, height: 32, grounded: true, coyote: 5, strong: false, smart: false, effect: null, effectTime: 0, immunity: 0, stride: 0 };
+  player = { x: checkpoint, y: FLOOR, vy: 0, vx: 0, face: 1, height: 32, grounded: true, coyote: 5, strong: false, smart: false, effect: null, effectTime: 0, immunity: 0, stride: 0, punch: 0 };
   coins = level.coins.map(([x, y]) => ({ x, y, taken: false }));
   enemies = level.enemies.map(([left, right], i) => ({ left, right, x: (left + right) / 2, dir: i % 2 ? -1 : 1, speed: 0.65 + index * 0.18 + i * 0.08, alive: true }));
-  gates = level.gates.map(([x, question, choices, answer]) => ({ x, question, choices, answer, open: false }));
-  blocks = level.blocks.map(x => ({ x, broken: false }));
+  gates = level.gates.map(([x, equation, choices, correctIndex, analysis]) => ({ x, equation, choices, correctIndex, analysis, open: false }));
+  blocks = level.blocks.map(([x, y, height]) => ({ x, y, height, broken: false }));
+  particles = [];
   items = level.items.map(([type, x, y]) => ({ type, x, y, taken: false }));
   grounds = [];
   let start = 0;
@@ -160,7 +218,7 @@ function loadLevel(number) {
   camera = frame = 0;
   quizScreen.hidden = true;
   clearInput();
-  say('Prendi il riso e cerca il libro.', 150);
+  say('Pugno (X) sui mattoni marroni per trovare il riso.', 180);
 }
 function play(restart) {
   if (restart) score = 0;
@@ -174,48 +232,60 @@ function say(text, duration = 100) {
   messageTime = duration;
 }
 function respawn(text) {
-  Object.assign(player, { x: checkpoint, y: FLOOR, vy: 0, vx: 0, grounded: true, height: player.strong ? 38 : 32, immunity: 45 });
-  jumpBuffer = 0;
+  Object.assign(player, { x: checkpoint, y: FLOOR, vy: 0, vx: 0, grounded: true, height: player.strong ? 38 : 32, immunity: 45, coyote: 5, punch: 0 });
+  jumpBuffer = punchBuffer = 0;
   say(text);
   sound('hurt');
 }
+function closeQuiz() {
+  quizScreen.hidden = true;
+  phase = 'playing';
+  canvas.focus();
+}
 function ask(gate) {
   phase = 'quiz';
-  activeGate = gate;
   clearInput();
-  byId('question').textContent = gate.question;
-  byId('feedback').textContent = '';
-  const choices = gate.choices.map(value => {
-    const button = document.createElement('button');
-    button.textContent = value;
-    button.addEventListener('click', () => {
-      if (phase !== 'quiz' || activeGate !== gate) return;
-      if (value !== gate.answer) {
-        byId('feedback').textContent = 'Riprova!';
-        sound('hurt');
-        return;
-      }
-      gate.open = true;
-      checkpoint = gate.x + 38;
-      score += 100;
-      quizScreen.hidden = true;
-      phase = 'playing';
-      canvas.focus();
-      say('Risposta esatta! +100');
-      sound('power');
+  const hasBook = player.smart;
+  const answers = byId('answers');
+  const lookForBook = byId('look-for-book');
+  byId('quiz-title').textContent = hasBook ? 'Trova le soluzioni reali' : 'Analisi universitaria';
+  byId('question').textContent = hasBook ? gate.equation : gate.analysis;
+  byId('feedback').textContent = hasBook ? '' : 'Riccardo non ha ancora studiato questo argomento.';
+  lookForBook.hidden = hasBook;
+  answers.replaceChildren();
+  if (hasBook) {
+    gate.choices.forEach((value, i) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = value;
+      button.addEventListener('click', () => {
+        if (phase !== 'quiz' || gate.open) return;
+        if (i !== gate.correctIndex) {
+          byId('feedback').textContent = 'Riprova!';
+          sound('hurt');
+          return;
+        }
+        gate.open = true;
+        checkpoint = gate.x + 38;
+        score += 100;
+        closeQuiz();
+        say('Risposta esatta! +100');
+        sound('power');
+      });
+      answers.append(button);
     });
-    return button;
-  });
-  byId('answers').replaceChildren(...choices);
+  }
   quizScreen.hidden = false;
-  choices[0].focus();
+  (hasBook ? answers.firstElementChild : lookForBook).focus();
 }
 function finishLevel() {
   clearInput();
-  phase = index === levels.length - 1 ? 'won' : 'between';
-  byId('title').textContent = phase === 'won' ? 'Avventura completata!' : 'Valle completata!';
-  byId('subtitle').textContent = (phase === 'won' ? 'Hai superato entrambi i livelli. ' : 'Prossima tappa: Rovine Lunari. ') + 'Punteggio: ' + score;
-  byId('start').textContent = phase === 'won' ? 'Gioca ancora' : 'Livello 2';
+  const finalLevel = index === levels.length - 1;
+  phase = finalLevel ? 'won' : 'between';
+  byId('title').textContent = finalLevel ? 'Avventura completata!' : 'Livello ' + (index + 1) + ' completato!';
+  const description = finalLevel ? 'Hai superato tutti e cinque i livelli.' : 'Prossima tappa: ' + levels[index + 1].name + '.';
+  byId('subtitle').textContent = description + ' Punteggio: ' + score;
+  byId('start').textContent = finalLevel ? 'Gioca ancora' : 'Livello ' + (index + 2);
   phaseScreen.hidden = false;
   byId('start').focus();
   sound('win');
@@ -259,23 +329,25 @@ function step() {
       if (!crouch && player.grounded) say('Abbassati per attraversare il tunnel.');
     }
   }
+  if (player.punch) player.punch--;
+  if (punchBuffer && !player.punch) {
+    player.punch = 16;
+    punchBuffer = 0;
+    sound('punch');
+    hitBricks();
+  }
+  if (punchBuffer) punchBuffer--;
   for (const block of blocks) {
-    if (!block.broken && player.vx && sideOverlap(nextX, block.x, 24)) {
-      if (player.strong) {
-        block.broken = true;
-        say('Forza del riso! Blocco distrutto.');
-        sound('break');
-      } else {
-        stopAt(block.x, 24);
-        say('Prendi il riso per rompere il blocco.');
-      }
+    if (block.broken || !player.vx || !sideOverlap(nextX, block.x, 24)) continue;
+    if (oldY > block.y && oldY - player.height < block.y + block.height) {
+      stopAt(block.x, 24);
+      if (!player.punch && player.grounded) say('Premi X o Pugno per rompere i mattoni.');
     }
   }
   for (const gate of gates) {
     if (!gate.open && player.vx && sideOverlap(nextX, gate.x, 22)) {
       stopAt(gate.x, 22);
-      if (player.smart) ask(gate);
-      else say('Cerca il libro per aprire la porta.');
+      ask(gate);
     }
   }
   player.x = nextX;
@@ -286,7 +358,7 @@ function step() {
   player.grounded = false;
   if (player.vy >= 0) {
     let landing = Infinity;
-    for (const [x, y, w] of [...grounds, ...level.ledges, ...level.tunnels]) {
+    for (const [x, y, w] of [...grounds, ...level.ledges, ...level.tunnels, ...blocks.filter(block => !block.broken).map(block => [block.x, block.y, 24])]) {
       if (sideOverlap(player.x, x, w) && oldY <= y && player.y >= y) landing = Math.min(landing, y);
     }
     if (landing !== Infinity) {
@@ -295,7 +367,7 @@ function step() {
       player.grounded = true;
     }
   } else {
-    for (const [x, y, w, h] of level.tunnels) {
+    for (const [x, y, w, h] of [...level.tunnels, ...blocks.filter(block => !block.broken).map(block => [block.x, block.y, 24, block.height])]) {
       const bottom = y + h;
       if (sideOverlap(player.x, x, w) && oldY - player.height >= bottom && player.y - player.height < bottom) {
         player.y = bottom + player.height;
@@ -303,7 +375,18 @@ function step() {
       }
     }
   }
-  if (player.grounded && player.x !== oldX) player.stride += Math.abs(player.x - oldX);
+  if (player.grounded && player.x !== oldX) {
+    player.stride += Math.abs(player.x - oldX);
+    if (frame % 8 === 0) burst(player.x - player.face * 7, player.y - 1, ['#f1dca3'], 2, 0.8);
+  }
+  if (player.grounded && oldY < player.y - 2) burst(player.x, player.y - 1, ['#f1dca3', '#fff1ca'], 5, 1.3);
+  for (const particle of particles) {
+    particle.x += particle.vx;
+    particle.y += particle.vy;
+    particle.vy += 0.13;
+    particle.life--;
+  }
+  particles = particles.filter(particle => particle.life > 0);
   if (player.y > H + 45) {
     respawn('Riprova! Attenzione ai burroni.');
     return;
@@ -312,13 +395,20 @@ function step() {
   const touches = (x, y, radius) =>
     sideOverlap(player.x, x - radius, radius * 2) && player.y > y - radius && player.y - player.height < y + radius;
   for (const item of items) {
-    if (item.taken || !touches(item.x, item.y, 10)) continue;
+    if (item.taken) continue;
+    if (item.type === 'rice' && item.y !== item.restY) {
+      item.vy += 0.34;
+      item.y += item.vy;
+      if (item.vy > 0 && item.y > item.restY) item.y = item.restY;
+    }
+    if (!touches(item.x, item.y, 10)) continue;
     item.taken = true;
     player.effect = item.type;
     player.effectTime = 72;
     if (item.type === 'rice') {
       player.strong = true;
-      say('Riccardo ha mangiato il riso. Forza aumentata!');
+      say('Gnam! Riccardo ha mangiato il riso. Pugno più lungo!');
+      burst(player.x, player.y - 24, ['#f9dd8a', '#fff7d9'], 12, 3);
     } else {
       player.smart = true;
       say('Riccardo ha letto il libro. Ora può risolvere gli enigmi!');
@@ -329,6 +419,7 @@ function step() {
     if (coin.taken || !touches(coin.x, coin.y, 6)) continue;
     coin.taken = true;
     score += 10;
+    burst(coin.x, coin.y, ['#ffd05d', '#fff2b7'], 6, 1.6);
     sound('coin');
   }
   for (const enemy of enemies) {
@@ -346,6 +437,7 @@ function step() {
       player.vy = -5.7;
       player.grounded = false;
       score += 50;
+      burst(enemy.x, top, ['#c2f3aa', '#fff1c3'], 10, 2.4);
       sound('stomp');
     } else if (!player.immunity) {
       respawn('Attenzione ai mostri! Salta per superarli.');
@@ -356,6 +448,34 @@ function step() {
   if (player.x >= level.exit && player.grounded && gates.every(gate => gate.open)) finishLevel();
 }
 
+function hitBricks() {
+  const fistY = player.y - player.height * 0.57;
+  const reach = player.strong ? 34 : 23;
+  const front = player.x + player.face * reach;
+  const blocksInReach = blocks.filter(block => !block.broken && fistY + 5 > block.y &&
+    fistY - 5 < block.y + block.height &&
+    Math.max(front, player.x) > block.x && Math.min(front, player.x) < block.x + 24);
+  const target = blocksInReach.sort((a, b) => Math.abs(a.x + 12 - player.x) - Math.abs(b.x + 12 - player.x))[0];
+  if (!target) return;
+  target.broken = true;
+  const x = target.x + 12;
+  const surfacesBelow = [...grounds, ...level.ledges].filter(([left, y, width]) =>
+    x >= left && x <= left + width && y > target.y + target.height);
+  const restY = Math.min(FLOOR, ...surfacesBelow.map(([, y]) => y)) - 10;
+  items.push({ type: 'rice', x, y: Math.min(restY - 2, fistY - 3), restY, vy: -1.8, taken: false });
+  burst(x, fistY, ['#e6ae67', '#9e5938', '#653b32'], 18, 4);
+  say('È uscita una ciotola di riso. Raccoglila per mangiarla.');
+  sound('break');
+}
+function burst(x, y, colors, count, speed) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    particles.push({
+      x, y, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 0.8,
+      life: 12 + Math.random() * 18, color: colors[i % colors.length], size: 1 + Math.random() * 2.5
+    });
+  }
+}
 function rect(x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.floor(x), Math.floor(y), w, h);
@@ -367,72 +487,127 @@ function label(content, x, y, color = '#fff1cc', size = 10) {
   ctx.fillStyle = color;
   ctx.fillText(content, x, y);
 }
+function path(color, drawPath, stroke = null, width = 1) {
+  ctx.beginPath();
+  drawPath();
+  if (color) { ctx.fillStyle = color; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = width; ctx.stroke(); }
+}
+function oval(x, y, rx, ry, color, stroke = null) {
+  path(color, () => ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2), stroke);
+}
+function rounded(x, y, w, h, r, color, stroke = null) {
+  path(color, () => {
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }, stroke);
+}
+function vertical(y, end, ...colors) {
+  const gradient = ctx.createLinearGradient(0, y, 0, end);
+  colors.forEach((color, i) => gradient.addColorStop(i / (colors.length - 1), color));
+  return gradient;
+}
 function background() {
-  const [high, mid, low] = level.sky;
-  rect(0, 0, W, H, high);
-  rect(0, 72, W, 93, mid);
-  rect(0, 161, W, 109, low);
-  const moon = index === 1;
-  const sunX = 371 - Math.floor(camera / 18);
-  rect(sunX - 15, 47, 30, 37, moon ? '#f4dfec' : '#ffe2a0');
-  rect(sunX - 19, 53, 38, 25, moon ? '#f4dfec' : '#ffe2a0');
-  if (moon) {
-    rect(sunX + 5, 47, 12, 19, high);
-    rect(sunX + 10, 53, 10, 17, high);
-  } else {
-    rect(sunX - 15, 74, 30, 2, '#ffc38e');
-    rect(sunX - 11, 80, 22, 2, '#ffc38e');
+  rect(0, 0, W, H, vertical(25, 226, ...level.sky));
+  const night = level.night, sunX = 378 - camera * 0.052;
+  const halo = ctx.createRadialGradient(sunX, 78, 12, sunX, 78, 53);
+  halo.addColorStop(0, night ? '#ead0ff65' : '#fff2adbf');
+  halo.addColorStop(1, '#ffffff00');
+  oval(sunX, 78, 53, 53, halo);
+  oval(sunX, 78, 22, 22, night ? '#f7e5ef' : '#fff5c4');
+  if (night) {
+    for (const [dx, dy, r] of [[-9, -6, 5], [7, 8, 4], [7, -12, 2]]) oval(sunX + dx, 78 + dy, r, r * 0.75, '#d4bdd8');
   }
-  for (let i = 0; i < 11; i++) {
-    const x = ((i * 127 + 30 - Math.floor(camera / 8)) % 610 + 610) % 610 - 60;
-    const y = 48 + (i * 37 % 83);
-    if (moon) {
-      rect(x, y, 5, 1, '#c9b5dd');
-      rect(x + 2, y - 2, 1, 5, '#c9b5dd');
+  for (let i = 0; i < 13; i++) {
+    const x = ((i * 149 + 32 - camera * 0.13) % 670 + 670) % 670 - 65;
+    const y = 51 + i * 37 % 90;
+    if (night) {
+      oval(x, y, 1.1, 1.1, '#fff2cf');
+      if (i % 3 === 0) {
+        rect(x - 3, y, 7, 1, '#e6d1ff9c');
+        rect(x, y - 3, 1, 7, '#e6d1ff9c');
+      }
     } else {
-      rect(x + 10, y - 5, 28, 5, '#cfb6d4');
-      rect(x, y, 51, 5, '#cfb6d4');
-      rect(x + 6, y + 5, 39, 3, '#b2a2ca');
+      oval(x, y + 6, 23, 5, '#cbe9e8');
+      oval(x - 3, y, 11, 10, '#eaf5ed');
+      oval(x + 10, y + 4, 12, 7, '#eaf5ed');
+      oval(x - 14, y + 5, 11, 6, '#eaf5ed');
     }
   }
   level.mountains.forEach((color, layer) => {
-    const period = 140 - layer * 14;
-    const offset = Math.floor(camera * (0.16 + layer * 0.13)) % period;
-    for (let x = -period - offset; x < W; x += period) {
-      const top = 108 + layer * 23 + (Math.abs(x + offset) % 3) * 6;
-      for (let row = 0; row < 8; row++) rect(x + 50 - row * 8, top + row * 5, 24 + row * 16, 5, color);
-      rect(x - 14, top + 40, period + 26, H - top - 40, color);
+    const step = 166 - layer * 21;
+    const offset = Math.floor(camera * (0.21 + layer * 0.14));
+    for (let tile = Math.floor(offset / step) - 1; tile * step - offset < W; tile++) {
+      const x = tile * step - offset, y = 116 + layer * 28 + Math.abs(tile * 37 % 23);
+      path(vertical(y, H, color, layer === 0 ? level.mountains[1] : level.mountains[2]), () => {
+        ctx.moveTo(x - 16, H);
+        ctx.bezierCurveTo(x + 10, y + 95, x + 33, y, x + 75, y);
+        ctx.bezierCurveTo(x + 114, y, x + 149, y + 91, x + step + 38, H);
+        ctx.closePath();
+      });
     }
   });
-  for (let i = -1; i < 13; i++) {
-    const x = i * 49 - Math.floor(camera * 0.63) % 49;
-    const y = 194 + (i * i % 4) * 5;
-    const color = level.mountains[2];
-    if (moon) {
-      rect(x, y - 21, 12, 58, color);
-      rect(x - 3, y - 24, 18, 4, color);
+  const parallax = camera * 0.66;
+  for (let i = Math.floor(parallax / 61) - 1; i * 61 - parallax < W + 25; i++) {
+    const x = i * 61 - parallax;
+    const y = 198 + (i * i % 4) * 5;
+    if (level.decor === 'forest') {
+      rect(x + 3, y - 16, 3, 51, '#755343');
+      oval(x + 4, y - 19, 14, 20, '#a7674b');
+      oval(x - 1, y - 23, 8, 13, '#bc7952');
+    } else if (level.decor === 'ice') {
+      path(i % 2 ? '#6588a4' : '#7ea4b9', () => {
+        ctx.moveTo(x - 9, y + 30);
+        ctx.lineTo(x + 3, y - 29);
+        ctx.lineTo(x + 20, y + 30);
+        ctx.closePath();
+      });
+      path('#cae3e5', () => {
+        ctx.moveTo(x - 1, y - 10);
+        ctx.lineTo(x + 3, y - 29);
+        ctx.lineTo(x + 9, y - 8);
+        ctx.closePath();
+      });
+    } else if (level.decor === 'tower') {
+      const roof = y - 40 - Math.abs(i % 3) * 13;
+      rounded(x, roof, 21, H - roof, 2, '#39385d');
+      for (let merlon = 0; merlon < 3; merlon++) rect(x + 8 * merlon, roof - 4, 5, 6, '#39385d');
+      rounded(x + 8, roof + 12, 4, 9, 1, '#e9ad85');
+    } else if (night) {
+      rounded(x, y - 20, 12, 55, 2, '#263651');
+      rect(x - 3, y - 23, 18, 4, '#465174');
+      rect(x + 2, y - 17, 2, 37, '#425073');
     } else {
-      rect(x + 4, y, 7, 32, color);
-      rect(x - 5, y + 9, 25, 8, color);
-      rect(x - 1, y + 4, 17, 7, color);
+      rect(x, y, 4, 36, '#36756b');
+      oval(x + 2, y - 3, 12, 16, '#478f7f');
+      oval(x - 5, y + 2, 10, 10, '#478f7f');
     }
   }
 }
 function terrain(x, y, w, h) {
+  if (x + w < camera || x > camera + W) return;
   const [light, grass, shade] = level.turf;
   const [dark, rock, accent] = level.soil;
-  rect(x, y, w, h, dark);
-  rect(x, y, w, 8, shade);
-  rect(x, y, w, 5, grass);
-  rect(x, y, w, 2, light);
-  for (let i = 4; i < w - 7; i += 16) {
-    rect(x + i, y + 5, 5, (i % 3) + 2, grass);
-    rect(x + i + 1, y + 11, 9, 4, rock);
-    rect(x + i + 1, y + 11, 4, 1, accent);
-    if (h > 30) {
-      rect(x + i, y + 23 + i % 5, 7, 4, rock);
-      rect(x + i + 4, y + 35, 3, 2, accent);
-    }
+  rounded(x, y, w, h + 3, 4, vertical(y, y + h, rock, dark), '#29384a');
+  rounded(x, y, w, 8, 3, vertical(y, y + 8, light, grass, shade));
+  for (let i = 7; i < w - 7; i += 18) {
+    if (x + i < camera - 24 || x + i > camera + W + 24) continue;
+    const seed = (i * 37 + x) % 13;
+    oval(x + i, y + 12, 3 + seed % 4, 1.5, accent + '90');
+    if (h <= 30) continue;
+    oval(x + i + 3, y + 19 + seed, 4, 2, accent + '50');
+    if (seed % 3 !== 0) continue;
+    path(null, () => {
+      ctx.moveTo(x + i, y + 1);
+      ctx.quadraticCurveTo(x + i - 1, y - 6, x + i - 4, y - 7);
+      ctx.moveTo(x + i, y + 1);
+      ctx.quadraticCurveTo(x + i + 2, y - 4, x + i + 4, y - 5);
+    }, shade, 1.3);
+    oval(x + i - 4, y - 7, 2, 1.6, index ? '#dcb3f2' : '#ffdc74');
   }
 }
 function masonry(x, y, w, h, door = false) {
@@ -449,68 +624,108 @@ function masonry(x, y, w, h, door = false) {
   }
   rect(x, y, w, 2, '#e1ab9d');
 }
+function bricks(block) {
+  const { x, y, height } = block;
+  rounded(x, y, 24, height, 3, '#55342d', '#47313c');
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x + 1, y + 1, 22, height - 2);
+  ctx.clip();
+  for (let row = 0; row < height; row += 10) {
+    for (let col = -(row % 20) / 2; col < 24; col += 12) {
+      rounded(x + col, y + row, 11, 9, 1.5, vertical(y + row, y + row + 9, '#d99e62', '#965030'));
+      rect(x + col + 2, y + row + 2, 6, 1, '#e7ac75');
+    }
+  }
+  ctx.restore();
+}
 function drawItem(item) {
-  const x = item.x;
-  const y = item.y + Math.round(Math.sin(frame / 13 + x) * 2);
+  const x = item.x, y = item.y + Math.sin(frame / 13 + x) * 1.5;
   if (item.type === 'rice') {
-    rect(x - 7, y - 7, 14, 8, '#fff0c7');
-    rect(x - 4, y - 9, 8, 4, '#fff9e2');
-    rect(x - 9, y - 2, 18, 3, '#ffc185');
-    rect(x - 7, y + 1, 14, 5, '#e46e60');
-    rect(x - 4, y + 6, 8, 2, '#803e55');
+    oval(x, y + 7, 8, 1.4, '#30293e8c');
+    oval(x, y - 2, 7.6, 5.8, '#fff8da', '#bda67d');
+    for (let i = 0; i < 5; i++) oval(x - 5 + i * 2.5, y - 3 - i % 2 * 2, 1.3, 1.1, '#ead9af');
+    path(vertical(y - 1, y + 7, '#ed7a64', '#94384b'), () => {
+      ctx.moveTo(x - 9, y); ctx.quadraticCurveTo(x - 6, y + 9, x, y + 8);
+      ctx.quadraticCurveTo(x + 6, y + 9, x + 9, y); ctx.closePath();
+    }, '#803f4b');
+    oval(x, y, 8.5, 1.6, '#ffe4ae');
+    const steam = '#fff7dcb3';
+    path(null, () => {
+      ctx.moveTo(x - 1, y - 10);
+      ctx.quadraticCurveTo(x + 3, y - 13, x - 1, y - 16);
+    }, steam);
   } else {
-    rect(x - 9, y - 6, 18, 14, '#3a2a54');
-    rect(x - 8, y - 7, 16, 12, '#f6b85d');
-    rect(x - 7, y - 6, 6, 10, '#fff0ac');
-    rect(x + 1, y - 6, 6, 10, '#fff0ac');
-    rect(x + 2, y - 3, 4, 1, '#bd7866');
+    rounded(x - 10, y - 7, 20, 15, 2, '#a86246', '#503644');
+    rounded(x - 9, y - 8, 8, 12, 1.4, '#ffeeb5');
+    rounded(x + 1, y - 8, 8, 12, 1.4, '#fff5d1');
+    for (let i = 0; i < 3; i++) {
+      rect(x - 7, y - 5 + i * 2, 4, 0.6, '#b18b69');
+      rect(x + 3, y - 5 + i * 2, 4, 0.6, '#b18b69');
+    }
   }
 }
 function drawPlayer() {
   if (player.immunity && Math.floor(player.immunity / 4) % 2) return;
   ctx.save();
-  ctx.translate(Math.round(player.x), Math.round(player.y));
+  ctx.translate(player.x, player.y);
   ctx.scale(player.face, 1);
   const duck = player.height === 18;
-  const rise = player.effect === 'rice' && player.effectTime > 26 ? Math.floor((72 - player.effectTime) / 8) : 7;
-  const wide = player.strong ? 6 + rise : 6;
-  const head = -player.height + 2;
-  const stride = [0, 2, 3, 1, 0, -2, -3, -1][player.vx ? Math.floor(player.stride / 4) % 8 : 0];
-  const backFoot = player.grounded ? -stride : -4;
-  const frontFoot = player.grounded ? stride : 5;
-  const legTop = duck ? -5 : -10;
-  rect(-7 + backFoot, legTop, 5, -legTop - 2, '#2b2b50');
-  rect(1 + frontFoot, legTop - (player.grounded ? 0 : 4), 5, -legTop - 1, '#46436b');
-  rect(-7 + backFoot, -3, 7, 3, '#b9c7df');
-  rect(1 + frontFoot, player.grounded ? -3 : -6, 7, 3, '#fce8c5');
-  rect(-wide, head + 11, wide * 2, legTop - head - 10, '#c44761');
-  rect(-wide + 2, head + 11, wide * 2 - 4, 3, '#ff8567');
-  const armY = !player.grounded || (player.effect === 'rice' && player.effectTime > 30) ? head + 7 : head + 13;
+  const eating = player.effect === 'rice' && player.effectTime > 47;
+  const flex = player.effect === 'rice' && player.effectTime > 15 && !eating;
+  const reading = player.effect === 'book' && player.effectTime > 38;
+  const stride = player.vx && player.grounded ? Math.sin(player.stride / 4) * 4.2 : 0;
+  const bob = player.grounded ? Math.abs(stride) * 0.25 : 0;
+  const headY = -player.height + 6 + bob + (duck ? 1 : 0);
+  const shoulderY = headY + 7;
+  const hipY = duck ? -5 : -12 + bob;
+  const width = player.strong && !eating ? 8.5 : 6.3;
+  const line = '#25324b', skin = '#d89469', skinLight = '#ffca97';
+  function limb(ax, ay, bx, by, color, thickness) {
+    ctx.lineCap = 'round';
+    path(null, () => { ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }, line, thickness + 1.5);
+    path(null, () => { ctx.moveTo(ax, ay); ctx.lineTo(bx, by); }, color, thickness);
+  }
+  const rear = player.grounded ? -3 - stride : -7;
+  const lead = player.grounded ? 3 + stride : 6;
+  limb(-3, hipY, rear, -3, '#4c6081', 4.5);
+  limb(3, hipY, lead, player.grounded ? -3 : -6, '#637d9e', 4.5);
+  rounded(rear - 2, -4, 7, 4, 1.6, '#edeee5', line);
+  rounded(lead - 1, player.grounded ? -4 : -7, 8, 4, 1.6, '#fff2d7', line);
+  rounded(-width, shoulderY, width * 2, Math.max(5, hipY - shoulderY + 2), 2.5,
+    vertical(shoulderY, Math.max(shoulderY + 2, hipY + 2), '#6bd4c7', '#21888c'), line);
+  rect(1, shoulderY + 1, 1, Math.max(2, hipY - shoulderY), '#bee6d6');
   if (!duck) {
-    rect(-wide - 3, armY, player.strong ? 7 : 4, 7, '#be705d');
-    rect(wide - 2, armY, player.strong ? 7 : 4, 7, '#f4ac79');
+    const fist = player.punch >= 10 ? (player.strong ? 23 : 16) : 5 - stride * 0.4;
+    limb(-width + 1, shoulderY + 2, -7 - stride * 0.6, shoulderY + (flex ? -6 : 6), '#339d9e', 4);
+    limb(width - 1, shoulderY + 1, fist, shoulderY + (player.punch >= 10 ? 1 : flex ? -7 : 6), '#57c3b6', 4.5);
+    oval(fist, shoulderY + (player.punch >= 10 ? 1 : flex ? -7 : 6), player.strong ? 3.4 : 2.7, 2.6, skinLight, line);
+    if (player.punch >= 10) {
+      path(null, () => {
+        ctx.moveTo(fist + 3, shoulderY - 3); ctx.lineTo(fist + 10, shoulderY - 5);
+        ctx.moveTo(fist + 4, shoulderY + 1); ctx.lineTo(fist + 12, shoulderY + 1);
+      }, '#fff0caa6', 1.3);
+    }
   }
-  const lean = duck ? 4 : 0;
-  rect(lean - 6, head, 13, 11, '#543651');
-  rect(lean - 4, head + 3, 12, 8, '#fac08a');
-  rect(lean - 6, head, 13, 4, '#efb15d');
-  rect(lean - 4, head - 2, 9, 3, '#ffe08a');
-  rect(lean + 4, head + 5, 2, 2, '#312841');
-  if (player.smart) {
-    rect(lean + 1, head + 4, 8, 1, '#302845');
-    rect(lean + 1, head + 5, 1, 4, '#302845');
-    rect(lean + 8, head + 5, 1, 4, '#302845');
-    rect(lean + 1, head + 8, 8, 1, '#302845');
-  }
-  if (player.effectTime) {
-    const age = 72 - player.effectTime;
-    const reading = player.effect === 'book';
-    if (reading && age < 40) drawItem({ type: 'book', x: 11, y: -15 });
-    for (let i = 0; i < 8; i++) {
-      const angle = i * Math.PI / 4 + age / 20;
-      const x = Math.cos(angle) * (13 + age / 4);
-      const y = -18 + Math.sin(angle) * (14 + age / 6);
-      const color = reading ? '#bff9f3' : '#ffdf74';
+  const lean = duck ? 5 : 0;
+  oval(lean, headY, 6.2, 6.6, skin, line);
+  oval(lean + 2.2, headY + 0.7, 4.4, 5.3, skinLight);
+  path('#4b352f', () => {
+    ctx.moveTo(lean - 6, headY + 1); ctx.quadraticCurveTo(lean - 9, headY - 6, lean - 3, headY - 7);
+    ctx.quadraticCurveTo(lean + 1, headY - 10, lean + 6, headY - 6);
+    ctx.lineTo(lean + 5, headY - 3); ctx.lineTo(lean + 2, headY - 4);
+    ctx.lineTo(lean, headY - 1); ctx.lineTo(lean - 1, headY - 4); ctx.closePath();
+  }, line);
+  oval(lean + 3.7, headY, 0.9, 1.2, line);
+  if (player.smart && !reading) rounded(lean + 1, headY - 2, 6, 4.3, 1, '#d7f8f251', line);
+  if (reading) drawItem({ type: 'book', x: 9, y: shoulderY + 4 });
+  if (eating) drawItem({ type: 'rice', x: 11, y: headY + 7 + Math.sin(frame * 0.8) });
+  if (flex || reading) {
+    for (let i = 0; i < 6; i++) {
+      const angle = i * Math.PI / 3 - player.effectTime * 0.1;
+      const x = Math.cos(angle) * 22;
+      const y = -17 + Math.sin(angle) * 17;
+      const color = reading ? '#c3fff2' : '#ffebb1';
       rect(x - 2, y, 5, 1, color);
       rect(x, y - 2, 1, 5, color);
     }
@@ -527,50 +742,70 @@ function draw() {
     masonry(x, y, w, h);
     label('↓', x + w / 2 - 3, y + 15, '#fff2b8', 13);
   }
+  const firstBrick = blocks[0];
+  if (!firstBrick.broken) {
+    const signX = firstBrick.x - 48;
+    rounded(signX + 13, FLOOR - 17, 3, 17, 1, '#785442');
+    rounded(signX - 2, FLOOR - 28, 32, 13, 3, '#bf8050', '#66483e');
+    label('X →', signX + 4, FLOOR - 19, '#fff1bd', 8);
+  }
   for (const block of blocks) {
-    if (!block.broken) {
-      masonry(block.x, FLOOR - 60, 24, 60);
-      label('RISO', block.x - 1, FLOOR - 66, '#ffc779');
-    }
+    if (!block.broken) bricks(block);
   }
   for (const gate of gates) {
     if (!gate.open) {
       masonry(gate.x, FLOOR - 93, 22, 93, true);
       label('?', gate.x + 6, FLOOR - 50, '#ffe3ab', 16);
+    } else {
+      rounded(gate.x + 27, FLOOR - 24, 2, 24, 1, '#e7cb9c');
+      rounded(gate.x + 29, FLOOR - 24, 15, 11, 2, '#356f72', '#e7cb9c');
+      label('✓', gate.x + 32, FLOOR - 16, '#e9f8d2', 9);
     }
   }
   for (const coin of coins) {
     if (coin.taken) continue;
-    const width = [8, 6, 2, 6][Math.floor(frame / 7 + coin.x) % 4];
-    rect(coin.x - width / 2, coin.y - 5, width, 10, '#d27849');
-    rect(coin.x - width / 2, coin.y - 4, width, 7, '#ffca63');
-    rect(coin.x - 1, coin.y - 4, 2, 3, '#fff3b1');
+    const width = 1.3 + Math.abs(Math.sin(frame / 12 + coin.x)) * 3.4;
+    oval(coin.x, coin.y, width, 5.5, vertical(coin.y - 6, coin.y + 6, '#fff6b4', '#efa846', '#ba6a35'), '#8a532f');
+    if (width > 3) oval(coin.x, coin.y, width / 2, 3.5, '#f4ba57', '#fff2a3');
   }
   for (const item of items) if (!item.taken) drawItem(item);
   for (const enemy of enemies) {
     if (!enemy.alive) continue;
     const x = Math.floor(enemy.x), y = FLOOR;
     const gait = Math.floor(frame / 7) % 2;
-    const color = index ? '#e380b5' : '#85c892';
-    rect(x - 9, y - 11, 18, 9, '#322b49');
-    rect(x - 6, y - 16, 12, 12, color);
-    rect(x - 8, y - 11, 16, 7, color);
-    rect(x - 6 - gait, y - 4, 5, 4, '#322b49');
-    rect(x + 2 + gait, y - 4, 5, 4, '#322b49');
+    const color = ['#79bc8d', '#d382b4', '#ddae6e', '#86c6e5', '#f1a486'][index];
+    oval(x, y - 1, 9, 2, '#26283b6b');
+    oval(x - 5 - gait, y - 2, 3, 2, '#3d344a');
+    oval(x + 5 + gait, y - 2, 3, 2, '#3d344a');
+    oval(x, y - 8, 8.2, 7.6, vertical(y - 16, y - 1, color, '#544061'), '#392d46');
+    oval(x - 2, y - 13, 3.8, 1.5, '#fff4d88c');
     const gaze = enemy.dir * 2;
-    rect(x - 4 + gaze, y - 12, 7, 4, '#fff3bc');
-    rect(x - 2 + gaze, y - 11, 2, 3, '#322b49');
+    oval(x + gaze, y - 8.5, 4.5, 3, '#fff3c8', '#62485c');
+    oval(x + gaze + enemy.dir, y - 8.5, 1.5, 2, '#382e46');
+    oval(x + gaze + enemy.dir, y - 9.5, 0.5, 0.5, '#fff7d2');
   }
   const x = level.exit;
-  rect(x, FLOOR - 77, 3, 77, '#fff1c1');
-  rect(x + 3, FLOOR - 75, 36, 20, '#e66a70');
-  rect(x + 3, FLOOR - 75, 36, 3, '#ffb28e');
+  rounded(x, FLOOR - 77, 3, 77, 1, '#f2d9aa', '#574752');
+  oval(x + 1.5, FLOOR - 79, 3, 3, '#ffe79d', '#a67d4f');
+  const wave = Math.sin(frame / 11) * 3;
+  path(vertical(FLOOR - 76, FLOOR - 54, '#ed9167', '#aa4c58'), () => {
+    ctx.moveTo(x + 3, FLOOR - 75);
+    ctx.quadraticCurveTo(x + 19, FLOOR - 78 + wave, x + 38, FLOOR - 73);
+    ctx.lineTo(x + 32, FLOOR - 64);
+    ctx.lineTo(x + 38, FLOOR - 55);
+    ctx.quadraticCurveTo(x + 20, FLOOR - 59 + wave, x + 3, FLOOR - 55);
+    ctx.closePath();
+  }, '#683c51');
   label('META', x + 7, FLOOR - 62, '#fff3b1');
+  for (const particle of particles) {
+    ctx.globalAlpha = Math.min(1, particle.life / 10);
+    rect(particle.x, particle.y, particle.size, particle.size, particle.color);
+  }
+  ctx.globalAlpha = 1;
   drawPlayer();
   ctx.restore();
-  rect(0, 0, W, 30, '#24213d');
-  rect(0, 29, W, 1, '#b286ac');
-  label((index + 1) + ' / 2  ' + level.name, 10, 18, '#fff0cc', 11);
+  rounded(5, 4, W - 10, 23, 7, vertical(4, 27, '#233e5df2', '#12213cf2'), '#9ed8daab');
+  label((index + 1) + '/' + levels.length + '  ' + level.name, 10, 18, '#fff0cc', 10);
   label('PUNTI ' + String(score).padStart(4, '0'), 175, 18, '#ffd36b', 11);
   label('RISO ' + (player.strong ? 'SÌ' : '—'), 302, 18, player.strong ? '#ffca83' : '#c0b5d2');
   label('LIBRO ' + (player.smart ? 'SÌ' : '—'), 387, 18, player.smart ? '#bff9f3' : '#c0b5d2');
@@ -582,10 +817,13 @@ function draw() {
 
 const tunes = [
   [72, 76, 79, 76, 74, 77, 81, null, 76, 79, 84, 79, 77, 74, 72, null],
-  [69, 72, 76, 79, 77, 74, 72, null, 67, 70, 74, 77, 76, 72, 69, null]
+  [69, 72, 76, 79, 77, 74, 72, null, 67, 70, 74, 77, 76, 72, 69, null],
+  [67, 71, 74, 76, 74, 71, 69, null, 66, 69, 74, 78, 76, 74, 71, null],
+  [74, 78, 81, null, 76, 79, 83, null, 78, 81, 86, 83, 81, 79, 74, null],
+  [72, 75, 79, 82, 80, 79, 75, null, 70, 74, 77, 80, 79, 74, 72, null]
 ];
 const effects = {
-  jump: [59, 67], coin: [81, 88], power: [64, 67, 72, 79],
+  punch: [50, 44], jump: [59, 67], coin: [81, 88], power: [64, 67, 72, 79],
   break: [52, 42], hurt: [54, 49, 42], stomp: [48, 59], win: [72, 76, 79, 84]
 };
 let audio, muted = false, noteIndex = 0;
@@ -617,17 +855,23 @@ function tone(note, delay, length, volume, wave) {
 function sound(name) {
   effects[name].forEach((note, i) => tone(note, i * 0.066, 0.092, 0.066, 'square'));
 }
+const basslines = [[48, 50, 52, 55], [45, 41, 43, 45], [43, 47, 50, 43], [50, 52, 54, 50], [48, 44, 46, 48]];
 function music() {
   if (phase !== 'playing' || document.hidden || frame % 12) return;
   const tune = tunes[index];
   const beat = noteIndex++ % tune.length;
   const note = tune[beat];
   if (note !== null) tone(note, 0, beat % 2 ? 0.11 : 0.17, 0.026, 'square');
-  if (beat % 4 === 0) tone((index ? [45, 41, 43, 45] : [48, 50, 52, 55])[beat / 4], 0, 0.32, 0.055, 'triangle');
+  if (beat % 4 === 0) tone(basslines[index][beat / 4], 0, 0.32, 0.055, 'triangle');
 }
 
-const keyMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', Space: 'jump' };
+const keyMap = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'jump', ArrowDown: 'down', Space: 'jump', KeyX: 'punch' };
 addEventListener('keydown', event => {
+  if (event.code === 'Escape' && phase === 'quiz' && !player.smart) {
+    event.preventDefault();
+    byId('look-for-book').click();
+    return;
+  }
   const control = keyMap[event.code];
   if (!control || phase !== 'playing' || (event.target instanceof HTMLButtonElement && event.code === 'Space')) return;
   event.preventDefault();
@@ -663,6 +907,11 @@ for (const button of controlButtons) {
 }
 addEventListener('blur', clearInput);
 document.addEventListener('visibilitychange', clearInput);
+byId('look-for-book').addEventListener('click', () => {
+  if (phase !== 'quiz' || player.smart) return;
+  closeQuiz();
+  say('Torna indietro e cerca il libro su una piattaforma.', 150);
+});
 byId('start').addEventListener('click', () => {
   unlockAudio();
   play(phase !== 'between');
